@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import {
   Background,
   BackgroundVariant,
+  BaseEdge,
   Controls,
   MarkerType,
   MiniMap,
@@ -10,6 +11,7 @@ import {
   useReactFlow,
   useViewportStore,
   type Edge,
+  type EdgeProps,
   type Node,
   type NodeProps,
 } from '@xyflow/react';
@@ -19,12 +21,16 @@ import {
   FAR_ZOOM,
   NODE_HEIGHT,
   NODE_WIDTH,
+  OUTLINE_STEP,
   getLayout,
   getNodeState,
   layoutRoadmap,
   missingChain,
+  type EraShape,
   type NodeState,
+  type Point,
 } from '../logic/graph';
+import { edgeRouter, routePath, type Route } from '../logic/routing';
 import { useGameStore, useUnlockedSet } from '../store/useGameStore';
 import { MapMarginalia } from './Illustrations';
 import TechNodeView, { type TechFlowNode } from './TechNode';
@@ -51,13 +57,19 @@ const FEATURED_ROADMAPS = [
   { id: 'revival_fluid', label: 'Revival Fluid' },
 ] as const;
 
-type EraFlowNode = Node<{ era: Era; index: number }, 'era'>;
+type EraFlowNode = Node<
+  { era: Era; index: number; outline: string; label: Point; width: number; height: number },
+  'era'
+>;
 type FlowNode = TechFlowNode | EraFlowNode;
 
 function EraGroup({ data }: NodeProps<EraFlowNode>) {
   return (
     <div className="era-zone">
-      <div className="era-zone-tab">
+      <svg aria-hidden className="era-outline" width={data.width} height={data.height}>
+        <path d={data.outline} />
+      </svg>
+      <div className="era-zone-tab" style={{ left: data.label.x, top: data.label.y }}>
         <span
           aria-hidden
           className="inline-block h-2.5 w-1.5 rounded-[1px]"
@@ -73,20 +85,61 @@ function EraGroup({ data }: NodeProps<EraFlowNode>) {
   );
 }
 
+/** Closed outline through the band's sampled edges, rounded with midpoint quadratics. */
+function eraOutlinePath(shape: EraShape, origin: Point): string {
+  const at = (y: number, i: number): [number, number] => [
+    shape.x + i * OUTLINE_STEP - origin.x,
+    y - origin.y,
+  ];
+  const pts = [...shape.top.map(at), ...shape.bottom.map(at).reverse()];
+  const mid = (a: [number, number], b: [number, number]) =>
+    `${((a[0] + b[0]) / 2).toFixed(1)},${((a[1] + b[1]) / 2).toFixed(1)}`;
+  let d = `M${mid(pts[pts.length - 1], pts[0])}`;
+  pts.forEach((p, i) => {
+    d += ` Q${p[0].toFixed(1)},${p[1].toFixed(1)} ${mid(p, pts[(i + 1) % pts.length])}`;
+  });
+  return `${d}Z`;
+}
+
+type RoutedFlowEdge = Edge<{ route: (source: string, target: string) => Route }, 'routed'>;
+
+/** Draws the smooth stream (routed lazily, on first render). */
+function RoutedEdge({ source, target, data, style, markerEnd }: EdgeProps<RoutedFlowEdge>) {
+  return (
+    <BaseEdge
+      path={routePath(data!.route(source, target))}
+      style={style}
+      markerEnd={markerEnd}
+      interactionWidth={0}
+    />
+  );
+}
+
 const nodeTypes = { tech: TechNodeView, era: EraGroup };
+const edgeTypes = { routed: RoutedEdge };
 const layout = getLayout();
 const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
 
 const ERA_NODES: EraFlowNode[] = ERAS.flatMap((era, index) => {
-  const box = layout.eras[era.id];
-  if (!box) return [];
+  const shape = layout.eras[era.id];
+  if (!shape) return [];
+  const origin = { x: shape.x, y: Math.min(...shape.top) };
+  const width = (shape.top.length - 1) * OUTLINE_STEP;
+  const height = Math.max(...shape.bottom) - origin.y;
   return [
     {
       id: `era-${era.id}`,
       type: 'era',
-      position: { x: box.x, y: box.y },
-      data: { era, index },
-      style: { width: box.width, height: box.height },
+      position: origin,
+      data: {
+        era,
+        index,
+        outline: eraOutlinePath(shape, origin),
+        label: { x: shape.label.x - origin.x, y: shape.label.y - origin.y },
+        width,
+        height,
+      },
+      style: { width, height, pointerEvents: 'none' },
       selectable: false,
       draggable: false,
       focusable: false,
@@ -201,23 +254,27 @@ function Graph() {
     [roadmapId, visibleTech, activeLayout, unlocked, highlighted, selectedId],
   );
 
-  const edges = useMemo<Edge[]>(
+  const routeOf = useMemo(() => edgeRouter(activeLayout.nodes), [activeLayout]);
+
+  const edges = useMemo<RoutedFlowEdge[]>(
     () =>
       visibleTech.flatMap((tech) =>
         tech.prerequisites
           .filter((p) => Boolean(activeLayout.nodes[p]))
           .map((p) => {
+            const id = `${p}->${tech.id}`;
             const look = [
               unlocked.has(p),
               getNodeState(tech.id, unlocked),
               highlighted.has(p) && highlighted.has(tech.id),
               routeActive,
             ] as const;
-            return reuse(`${p}->${tech.id}`, `${roadmapId ?? ''}|${look.join('|')}`, () => ({
-              id: `${p}->${tech.id}`,
+            return reuse(id, `${roadmapId ?? ''}|${look.join('|')}`, () => ({
+              id,
               source: p,
               target: tech.id,
-              type: 'default',
+              type: 'routed' as const,
+              data: { route: routeOf },
               selectable: false,
               focusable: false,
               interactionWidth: 0,
@@ -225,7 +282,7 @@ function Graph() {
             }));
           }),
       ),
-    [visibleTech, activeLayout, roadmapId, unlocked, highlighted, routeActive],
+    [visibleTech, activeLayout, roadmapId, routeOf, unlocked, highlighted, routeActive],
   );
 
   // When entering a focused Dr. Stone roadmap, frame the entire converging tree in view.
@@ -329,10 +386,11 @@ function Graph() {
           })}
         </div>
       </div>
-      <ReactFlow<FlowNode, Edge>
+      <ReactFlow<FlowNode, RoutedFlowEdge>
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         fitView
         fitViewOptions={{
           nodes: [{ id: 'fire' }, { id: 'stone_tools' }, { id: 'pottery' }, { id: 'charcoal' }],

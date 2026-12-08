@@ -4,7 +4,8 @@ import { getLayout, layoutRoadmap, nextNodeInDirection, type Direction } from '.
 import { challengeStats, currentEra, progressPercent } from './logic/progress';
 import { useGameStore, useUnlockedSet } from './store/useGameStore';
 import EraBadge from './components/EraBadge';
-import { BrandMarkIcon, TechIcon } from './components/Icons';
+import { BrandMarkIcon } from './components/Icons';
+import { TechIllustration } from './components/Illustrations';
 import InfoPanel from './components/InfoPanel';
 import {
   ChallengeWinModal,
@@ -57,6 +58,20 @@ function useKeyboard() {
   }, []);
 }
 
+/** Production runs only while the page is open: nothing accrues while it's closed. */
+function useClock() {
+  useEffect(() => {
+    let last = performance.now();
+    const id = setInterval(() => {
+      const now = performance.now();
+      // Capped so a throttled background tab still earns, but a sleeping laptop doesn't.
+      useGameStore.getState().tick(Math.min(now - last, 60_000) / 1000);
+      last = now;
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+}
+
 function useThemeAttribute() {
   const theme = useGameStore((s) => s.theme);
   useEffect(() => {
@@ -100,7 +115,7 @@ function Header() {
         </span>
         {mode === 'challenge' && (
           <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-sprout/60 bg-black/25 px-2 py-0.5 font-mono text-[11px] font-semibold text-sprout">
-            <TechIcon id="radio" className="h-3.5 w-3.5" />
+            <TechIllustration id="radio" className="h-4 w-5" />
             <span>
               Goal: Radio · Steps: {steps} · Optimal: {optimal} · Wasted: {wasted}
             </span>
@@ -113,6 +128,7 @@ function Header() {
 
 export default function App() {
   useKeyboard();
+  useClock();
   useThemeAttribute();
   const selectedId = useGameStore((s) => s.selectedId);
   const survival = useGameStore((s) => s.survival);

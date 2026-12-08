@@ -78,7 +78,7 @@ export function MilestoneModal() {
         ))}
       </div>
       <div className="mx-auto flex h-24 w-32 items-center justify-center rounded-[5px] border border-ready/70 bg-paper text-ink">
-        <TechIllustration id={tech.id} era={tech.era} className="h-22 w-28" />
+        <TechIllustration id={tech.id} className="h-22 w-28" />
       </div>
       <div className="space-y-1.5">
         <p className="notebook-stamp border-stamp text-stamp">{stamp}</p>
@@ -165,7 +165,7 @@ export function EraModal() {
             key={t.id}
             className="flex w-28 flex-col items-center gap-1 rounded-[5px] border border-linework bg-paper/80 p-2"
           >
-            <TechIllustration id={t.id} era={t.era} className="h-12 w-16" />
+            <TechIllustration id={t.id} className="h-12 w-16" />
             <span className="text-[11px] leading-tight font-semibold">{t.name}</span>
           </li>
         ))}
@@ -195,7 +195,7 @@ export function UnlockToast() {
       className="unlock-toast"
       style={{ '--era': `var(--era-${tech.era})` } as CSSProperties}
     >
-      <TechIllustration id={tech.id} era={tech.era} className="h-11 w-14 shrink-0" />
+      <TechIllustration id={tech.id} className="h-11 w-14 shrink-0" />
       <div className="min-w-0 text-left">
         <p className="font-accent text-[10px] tracking-[0.14em] text-unlocked-ink uppercase">
           Unlocked

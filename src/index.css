@@ -288,31 +288,38 @@ body {
   outline-offset: 4px;
 }
 
-/* Era drafting zones */
+/* Era streams: soft hand-drawn bands with a map-style region name */
 .era-zone {
   position: relative;
   height: 100%;
   width: 100%;
-  border: 1px dashed var(--linework-strong);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--paper-page) 38%, transparent);
+}
+
+.era-outline {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.era-outline path {
+  fill: color-mix(in srgb, var(--paper-page) 38%, transparent);
+  stroke: var(--linework-strong);
+  stroke-width: 1.2;
+  stroke-dasharray: 7 6;
+  stroke-linejoin: round;
 }
 
 .era-zone-tab {
+  position: absolute;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.2rem 0.6rem 0.2rem 0.45rem;
-  border-right: 1px solid var(--linework);
-  border-bottom: 1px solid var(--linework);
-  border-bottom-right-radius: 3px;
-  background: color-mix(in srgb, var(--paper-page) 88%, transparent);
+  gap: 0.5rem;
   font-family: var(--font-subtitle);
-  font-size: 0.78rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.18em;
   color: var(--ink-muted);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Illustrated vertical specimen cards pinned on the research map */

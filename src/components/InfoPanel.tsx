@@ -2,18 +2,19 @@ import { useState } from 'react';
 import { RESOURCES } from '../data/resources';
 import { NODE_BY_ID, TECH_TREE } from '../data/techTree';
 import { getDependents, getNodeState, type NodeState } from '../logic/graph';
-import { canAfford, costEntries } from '../logic/resources';
-import { useGameStore, useUnlockedSet } from '../store/useGameStore';
-import EraBadge from './EraBadge';
 import {
-  CheckIcon,
-  ChevronRightIcon,
-  CloseIcon,
-  LockIcon,
-  ReadyIcon,
-  ResourceIcon,
-  TechIcon,
-} from './Icons';
+  canAfford,
+  costEntries,
+  formatAmount,
+  formatDuration,
+  formatRate,
+  nodeCost,
+  nodeGain,
+  secondsUntilAffordable,
+} from '../logic/resources';
+import { useGameStore, useProductionRates, useUnlockedSet } from '../store/useGameStore';
+import EraBadge from './EraBadge';
+import { CheckIcon, ChevronRightIcon, CloseIcon, LockIcon, ReadyIcon, ResourceIcon } from './Icons';
 import { TechIllustration } from './Illustrations';
 
 const ENTRY_INDEX = new Map(TECH_TREE.map((n, i) => [n.id, i + 1]));
@@ -79,7 +80,7 @@ function TechRowList({
                   className={`flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-[5px] border px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-selected ${rowStyle}`}
                 >
                   <div className="flex h-10 w-12 shrink-0 items-center justify-center rounded-[3px] border border-linework/70 bg-paper/70">
-                    <TechIllustration id={tech.id} era={tech.era} className="h-9 w-11 text-ink" />
+                    <TechIllustration id={tech.id} className="h-9 w-11 text-ink" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
@@ -114,17 +115,26 @@ function TechRowList({
 
 function CostList({ id }: { id: string }) {
   const resources = useGameStore((s) => s.resources);
-  const entries = costEntries(NODE_BY_ID.get(id)?.cost);
+  const rates = useProductionRates();
+  const cost = nodeCost(id);
+  const entries = costEntries(cost);
   if (!entries.length) return null;
+  const eta = secondsUntilAffordable(cost, resources, rates);
   return (
     <section>
       <h3 className="mb-1.5 font-subtitle text-xs font-bold tracking-[0.09em] text-muted uppercase">
         Materials required
+        {eta > 0 && Number.isFinite(eta) && (
+          <span className="ml-1.5 font-mono tracking-normal normal-case">
+            · ready in {formatDuration(eta)}
+          </span>
+        )}
       </h3>
       <ul className="flex flex-wrap gap-1.5 text-xs font-medium">
         {entries.map(([rid, need]) => {
           const res = RESOURCES.find((r) => r.id === rid);
           const ok = resources[rid] >= need;
+          const gate = rates[rid] > 0 ? undefined : NODE_BY_ID.get(res?.unlockedBy ?? '');
           return (
             <li
               key={rid}
@@ -136,12 +146,43 @@ function CostList({ id }: { id: string }) {
             >
               <ResourceIcon id={rid} className="h-3.5 w-3.5" />
               <span>
-                {res?.name} {resources[rid]}/{need}
+                {res?.name} {formatAmount(Math.min(resources[rid], need))}/{formatAmount(need)}
               </span>
-              <span aria-hidden>{ok ? '✓' : '✗'}</span>
+              {gate ? (
+                <span className="inline-flex items-center gap-0.5 font-sans">
+                  <LockIcon className="h-3 w-3" /> {gate.name}
+                </span>
+              ) : (
+                <span aria-hidden>{ok ? '✓' : '✗'}</span>
+              )}
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+function GainList({ id, unlocked }: { id: string; unlocked: boolean }) {
+  const entries = costEntries(nodeGain(id));
+  if (!entries.length) return null;
+  return (
+    <section>
+      <h3 className="mb-1.5 font-subtitle text-xs font-bold tracking-[0.09em] text-muted uppercase">
+        {unlocked ? 'Speeds up gathering' : 'Will speed up gathering'}
+      </h3>
+      <ul className="flex flex-wrap gap-1.5 text-xs font-medium">
+        {entries.map(([rid, gain]) => (
+          <li
+            key={rid}
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-ready/50 bg-ready-soft px-2 py-1 font-mono text-ready-ink tabular-nums"
+          >
+            <ResourceIcon id={rid} className="h-3.5 w-3.5" />
+            <span>
+              +{formatRate(gain)} {RESOURCES.find((r) => r.id === rid)?.name}/s
+            </span>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -196,7 +237,7 @@ export default function InfoPanel({ id }: { id: string }) {
   if (!tech) return null;
 
   const state = getNodeState(id, unlocked);
-  const affordable = !survival || canAfford(tech.cost, resources);
+  const affordable = !survival || canAfford(nodeCost(id), resources);
   const missingPrereqs = tech.prerequisites.filter((p) => !unlocked.has(p));
   const metPrereqs = tech.prerequisites.filter((p) => unlocked.has(p));
   const dependents = getDependents(id).map((n) => n.id);
@@ -273,7 +314,7 @@ export default function InfoPanel({ id }: { id: string }) {
             className="mt-2.5 flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[5px] border border-ready bg-ready-btn px-4 py-2 font-subtitle text-sm font-bold tracking-wider text-ready-btn-ink uppercase shadow-xs transition-opacity hover:opacity-92 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-selected disabled:cursor-not-allowed disabled:opacity-55"
           >
             <ReadyIcon className="h-4 w-4" />
-            <span>{affordable ? `Unlock ${tech.name}` : 'Gather more resources to unlock'}</span>
+            <span>{affordable ? `Unlock ${tech.name}` : 'Waiting for materials…'}</span>
           </button>
         )}
 
@@ -303,7 +344,7 @@ export default function InfoPanel({ id }: { id: string }) {
               <span className="absolute top-2 left-2.5 font-accent text-[9px] tracking-[0.08em] text-muted uppercase">
                 Entry No. {entryNo}
               </span>
-              <TechIllustration id={tech.id} era={tech.era} className="h-36 w-48 text-ink" />
+              <TechIllustration id={tech.id} className="h-36 w-48 text-ink" />
               <span
                 aria-hidden
                 className="pointer-events-none absolute top-3 right-3 max-w-24 -rotate-3 text-right text-[11px] leading-tight text-muted/85 italic"
@@ -315,6 +356,7 @@ export default function InfoPanel({ id }: { id: string }) {
             <StatusCard state={state} />
 
             {survival && state !== 'unlocked' && <CostList id={id} />}
+            {survival && <GainList id={id} unlocked={state === 'unlocked'} />}
 
             {state === 'locked' && (
               <>
@@ -335,7 +377,7 @@ export default function InfoPanel({ id }: { id: string }) {
 
             <section className="flex items-start gap-2.5 rounded-[5px] border border-linework bg-raised/70 p-3">
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-linework bg-page text-ink">
-                <TechIcon id={tech.id} className="h-5 w-5" />
+                <TechIllustration id={tech.id} className="h-6 w-7" />
               </div>
               <div className="min-w-0 flex-1">
                 <h3 className="font-subtitle text-xs font-bold tracking-[0.08em] text-ink uppercase">

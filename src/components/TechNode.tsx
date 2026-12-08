@@ -133,11 +133,7 @@ function TechNode({ data, selected }: NodeProps<TechFlowNode>) {
         style={{ background: 'var(--era)' }}
       />
       <div className="flex h-[84px] shrink-0 items-center justify-center px-3 pt-2.5">
-        <TechIllustration
-          id={tech.id}
-          era={tech.era}
-          className="tech-art h-[74px] w-[96px] text-ink"
-        />
+        <TechIllustration id={tech.id} className="tech-art h-[74px] w-[96px] text-ink" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col justify-start px-2.5 pb-1.5">
         <div className="flex items-baseline gap-1">

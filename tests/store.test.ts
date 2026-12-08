@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TECH_TREE } from '../src/data/techTree';
 import { CHALLENGE_CLOSURE } from '../src/logic/progress';
-import { EMPTY_RESOURCES } from '../src/logic/resources';
+import { EMPTY_RESOURCES, nodeCost } from '../src/logic/resources';
 import { STORAGE_KEY, parseSave, useGameStore } from '../src/store/useGameStore';
 
 const store = () => useGameStore.getState();
@@ -53,7 +53,9 @@ describe('game store', () => {
     expect(store().milestoneId).toBe('sulfuric_acid');
 
     store().setMode('challenge');
-    for (const n of TECH_TREE) if (CHALLENGE_CLOSURE.has(n.id)) store().unlock(n.id);
+    // Unlock in prerequisite order: shallowest first.
+    while (!store().unlocked.includes('radio'))
+      for (const n of TECH_TREE) if (CHALLENGE_CLOSURE.has(n.id)) store().unlock(n.id);
     expect(store().unlocked).toContain('radio');
     expect(store().milestoneId).not.toBe('radio');
   });
@@ -108,21 +110,29 @@ describe('game store', () => {
     expect(store().unlocked).toEqual(['fire']);
   });
 
-  it('survival mode requires and spends resources', () => {
+  it('survival mode accrues resources on the clock and spends them on unlocks', () => {
     store().setSurvival(true);
-    expect(store().unlock('stone_tools')).toBe(false); // costs 3 stone
-    for (let i = 0; i < 3; i++) store().gather('stone');
+    const cost = nodeCost('stone_tools').stone ?? 0;
+    expect(store().unlock('stone_tools')).toBe(false);
+    store().tick(cost); // stone flows at 1/s from the start
+    expect(store().resources.iron_ore).toBe(0); // gated behind Iron Sand
     expect(store().unlock('stone_tools')).toBe(true);
     expect(store().resources.stone).toBe(0);
-    store().gather('stone'); // stone_tools adds +1 stone per gather
-    expect(store().resources.stone).toBe(2);
+    store().tick(10);
+    expect(store().resources.stone).toBeGreaterThan(10); // Stone Tools speeds up stone
+
+    store().setSurvival(false);
+    const before = store().resources;
+    store().tick(10);
+    expect(store().resources).toEqual(before);
   });
 });
 
 describe('parseSave', () => {
-  it('rejects negative or non-integer resources', () => {
+  it('rejects negative or non-finite resources, and turns the economy on by default', () => {
     expect(parseSave({ unlocked: [], resources: { stone: -1 } })).toBeNull();
-    expect(parseSave({ unlocked: [], resources: { stone: 1.5 } })).toBeNull();
-    expect(parseSave({ unlocked: [], resources: { stone: 4 } })?.resources.stone).toBe(4);
+    expect(parseSave({ unlocked: [], resources: { stone: 'x' } })).toBeNull();
+    expect(parseSave({ unlocked: [], resources: { stone: 4.5 } })?.resources.stone).toBe(4.5);
+    expect(parseSave({ unlocked: [] })?.survival).toBe(true);
   });
 });

@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { useGameStore } from '../src/store/useGameStore';
+
+// jsdom has no viewport, so the map renders fully zoomed out: all 445 cards and every routed line.
+vi.setConfig({ testTimeout: 15_000 });
 
 beforeEach(() => {
   localStorage.clear();
   useGameStore.getState().reset();
+  useGameStore.getState().setSurvival(false);
 });
 
 it('unlocking an available node updates its state and the progress bar', async () => {

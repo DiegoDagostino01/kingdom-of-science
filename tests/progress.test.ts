@@ -49,18 +49,21 @@ describe('Challenge Mode', () => {
         'rope',
         'stone_tools',
         'copper',
+        'malachite',
+        'natural_magnet',
+        'iron_sand',
         'lime',
         'sulfuric_acid',
         'sulfur',
       ].sort(),
     );
-    expect(challengeStats([]).optimal).toBe(20);
+    expect(challengeStats([]).optimal).toBe(23);
   });
 
   it('counts steps, wasted unlocks and the win', () => {
     expect(challengeStats(['fire', 'soap', 'stone_tools'])).toEqual({
       steps: 3,
-      optimal: 20,
+      optimal: 23,
       wasted: 1,
       won: false,
     });

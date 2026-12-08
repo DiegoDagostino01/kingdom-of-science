@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { RESOURCES, type ResourceId } from '../data/resources';
+import { RESOURCES } from '../data/resources';
 import { ERA_BY_ID, type EraId } from '../data/eras';
 import { NODE_BY_ID, TECH_TREE } from '../data/techTree';
 import { isAvailable } from '../logic/graph';
 import { CHALLENGE_GOAL } from '../logic/progress';
 import {
   EMPTY_RESOURCES,
+  addProduction,
   canAfford,
-  gatherAmount,
+  nodeCost,
+  productionRates,
   spend,
   type Resources,
 } from '../logic/resources';
@@ -42,7 +44,8 @@ interface GameState extends SaveData {
   reset: () => void;
   setMode: (mode: Mode) => void;
   setSurvival: (on: boolean) => void;
-  gather: (id: ResourceId) => void;
+  /** Advances the production clock. */
+  tick: (seconds: number) => void;
   setTheme: (theme: Theme) => void;
   dismissMilestone: () => void;
   dismissEra: () => void;
@@ -56,7 +59,7 @@ export const STORAGE_KEY = 'kingdom-of-science';
 const DEFAULTS: SaveData = {
   unlocked: [],
   mode: 'free',
-  survival: false,
+  survival: true,
   resources: EMPTY_RESOURCES,
   theme: null,
 };
@@ -80,14 +83,14 @@ export function parseSave(raw: unknown): SaveData | null {
     const res = r.resources as Record<string, unknown>;
     for (const { id } of RESOURCES) {
       const v = res[id] ?? 0;
-      if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) return null;
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) return null;
       resources[id] = v;
     }
   }
   return {
     unlocked,
     mode: r.mode === 'challenge' ? 'challenge' : 'free',
-    survival: r.survival === true,
+    survival: r.survival !== false,
     resources,
     theme: r.theme === 'dark' || r.theme === 'light' ? r.theme : null,
   };
@@ -127,7 +130,8 @@ export const useGameStore = create<GameState>()(
         const node = NODE_BY_ID.get(id);
         const done = new Set(s.unlocked);
         if (!node || done.has(id) || !isAvailable(id, done)) return false;
-        if (s.survival && !canAfford(node.cost, s.resources)) {
+        const cost = nodeCost(id);
+        if (s.survival && !canAfford(cost, s.resources)) {
           set({ announcement: `Not enough resources to unlock ${node.name}.` });
           return false;
         }
@@ -137,7 +141,7 @@ export const useGameStore = create<GameState>()(
         const milestone = node.milestone && !wonChallenge;
         set({
           unlocked,
-          resources: s.survival ? spend(node.cost, s.resources) : s.resources,
+          resources: s.survival ? spend(cost, s.resources) : s.resources,
           milestoneId: milestone ? id : s.milestoneId,
           eraId: newEra ? node.era : s.eraId,
           // Bigger celebrations already name the invention; skip the pop-up under them.
@@ -174,13 +178,13 @@ export const useGameStore = create<GameState>()(
       setSurvival: (survival) =>
         set({ survival, announcement: survival ? 'Survival Mode on.' : 'Survival Mode off.' }),
 
-      gather: (id) =>
-        set((s) => ({
-          resources: {
-            ...s.resources,
-            [id]: s.resources[id] + gatherAmount(id, new Set(s.unlocked)),
-          },
-        })),
+      tick: (seconds) => {
+        const s = get();
+        if (!s.survival) return;
+        set({
+          resources: addProduction(s.resources, productionRates(new Set(s.unlocked)), seconds),
+        });
+      },
 
       setTheme: (theme) => set({ theme }),
       dismissMilestone: () => set({ milestoneId: null }),
@@ -215,7 +219,10 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
+      // v1 saves predate the clock economy, so switch them over to it.
+      migrate: (persisted, version) =>
+        version < 2 ? { ...(persisted as object), survival: true } : persisted,
       partialize: (s) => pickSave(s),
       merge: (persisted, current) => ({ ...current, ...parseSave(persisted) }),
     },
@@ -225,4 +232,9 @@ export const useGameStore = create<GameState>()(
 export function useUnlockedSet(): ReadonlySet<string> {
   const unlocked = useGameStore((s) => s.unlocked);
   return useMemo(() => new Set(unlocked), [unlocked]);
+}
+
+export function useProductionRates(): Resources {
+  const unlocked = useUnlockedSet();
+  return useMemo(() => productionRates(unlocked), [unlocked]);
 }
