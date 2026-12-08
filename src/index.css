@@ -1,0 +1,603 @@
+@import 'tailwindcss';
+@import '@xyflow/react/dist/style.css';
+
+/* Self-hosted SIL Open Font License (OFL) fonts — zero external runtime fetches */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/anton-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Bungee';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/bungee-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/oswald-bold-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Comic Neue';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/comic-neue-regular-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Comic Neue';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./assets/fonts/comic-neue-bold-latin.woff2') format('woff2');
+}
+
+@theme inline {
+  --color-header: var(--header-bg);
+  --color-header-ink: var(--header-ink);
+  --color-header-muted: var(--header-muted);
+  --color-header-line: var(--header-line);
+  --color-sprout: var(--sprout);
+
+  --color-paper: var(--paper);
+  --color-page: var(--paper-page);
+  --color-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-linework: var(--linework);
+  --color-linework-strong: var(--linework-strong);
+  --color-ready: var(--ready);
+  --color-ready-soft: var(--ready-soft);
+  --color-ready-band: var(--ready-band);
+  --color-ready-ink: var(--ready-ink);
+  --color-ready-btn: var(--ready-btn);
+  --color-ready-btn-ink: var(--ready-btn-ink);
+  --color-unlocked: var(--unlocked);
+  --color-unlocked-soft: var(--unlocked-soft);
+  --color-unlocked-band: var(--unlocked-band);
+  --color-unlocked-ink: var(--unlocked-ink);
+  --color-locked-band: var(--locked-band);
+  --color-selected: var(--selected);
+  --color-selected-soft: var(--selected-soft);
+  --color-danger: var(--danger);
+  --color-stamp: var(--stamp);
+
+  --font-display: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --font-accent: 'Bungee', 'Anton', sans-serif;
+  --font-subtitle: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-sans: 'Comic Neue', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', ui-monospace, monospace;
+}
+
+/*
+ * Naturalist field-atlas & workshop notebook tokens.
+ * Warm drafting parchment in light mode, warm workshop charcoal in dark mode,
+ * anchored by a deep botanical forest-green banner bar.
+ */
+:root {
+  color-scheme: dark;
+
+  --header-bg: light-dark(#24332a, #141c17);
+  --header-ink: #f3ede0;
+  --header-muted: #b8c2b7;
+  --header-line: light-dark(#3b4f42, #2a3a30);
+  --sprout: #95c879;
+
+  --paper: light-dark(#f2ece0, #191815);
+  --paper-page: light-dark(#faf6ed, #22201c);
+  --paper-raised: light-dark(#eae3d4, #2b2822);
+  --paper-grid: light-dark(rgb(104 92 72 / 0.09), rgb(225 215 196 / 0.045));
+  --paper-grid-major: light-dark(rgb(104 92 72 / 0.17), rgb(225 215 196 / 0.095));
+  --paper-grain-opacity: 0.036;
+
+  --ink: light-dark(#22201b, #eee7d8);
+  --ink-muted: light-dark(#5b5549, #a49b8a);
+  --linework: light-dark(#c9bfab, #3d382f);
+  --linework-strong: light-dark(#877d6b, #61594b);
+
+  --ready: light-dark(#c78516, #e8a224);
+  --ready-soft: light-dark(#fbf3dc, #2d2312);
+  --ready-band: light-dark(#ebd087, #4e3915);
+  --ready-ink: light-dark(#6b4104, #fde68a);
+  --ready-btn: light-dark(#b9720e, #e5930c);
+  --ready-btn-ink: light-dark(#fffdf7, #17130d);
+
+  --unlocked: light-dark(#2f6242, #5ca87c);
+  --unlocked-soft: light-dark(#f6f7f1, #1b2620);
+  --unlocked-band: light-dark(#c5dbc8, #243b2e);
+  --unlocked-ink: light-dark(#1d462d, #b2e2c6);
+
+  --locked-band: light-dark(#dcd7cc, #2e2b26);
+
+  --selected: light-dark(#225438, #7ec699);
+  --selected-soft: light-dark(rgb(34 84 56 / 0.1), rgb(126 198 153 / 0.14));
+
+  --danger: light-dark(#a62b2b, #f08686);
+  --stamp: light-dark(#9a3412, #e07b58);
+
+  /* Cracked-stone wordmark tokens: light limestone carved onto the dark forest header */
+  --stone-top: #faf4e6;
+  --stone-mid: #ded4be;
+  --stone-bot: #f3ecdc;
+  --stone-bevel: rgb(0 0 0 / 0.55);
+  --stone-cracks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='36' viewBox='0 0 96 36'%3E%3Cg fill='none' stroke='%2346574c' stroke-opacity='0.58' stroke-width='1.15' stroke-linecap='square'%3E%3Cpath d='M9 0l4 8-3 7 6 9-2 12'/%3E%3Cpath d='M13 8l7 3 5-2'/%3E%3Cpath d='M42 0l-3 10 5 6-4 11 3 9'/%3E%3Cpath d='M39 10l-6 4'/%3E%3Cpath d='M74 0l5 7-4 9 6 7-3 13'/%3E%3Cpath d='M75 16l8-3'/%3E%3C/g%3E%3Cg fill='%2324332a' fill-opacity='0.28'%3E%3Ccircle cx='24' cy='11' r='1'/%3E%3Ccircle cx='58' cy='23' r='1.1'/%3E%3Ccircle cx='87' cy='9' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Era tab accents: small edge marks and index tabs only, never saturated card fills */
+  --era-stone: light-dark(#78716c, #a8a29e);
+  --era-agriculture: light-dark(#4d7c0f, #a3e635);
+  --era-chemistry: light-dark(#a16207, #eab308);
+  --era-metallurgy: light-dark(#c2410c, #fb923c);
+  --era-optics: light-dark(#0e7490, #38bdf8);
+  --era-electricity: light-dark(#1d4ed8, #60a5fa);
+  --era-medicine: light-dark(#15803d, #4ade80);
+  --era-communication: light-dark(#7e22ce, #c084fc);
+  --era-industry: light-dark(#b91c1c, #f87171);
+  --era-transport: light-dark(#0f766e, #2dd4bf);
+  --era-computing: light-dark(#4338ca, #818cf8);
+  --era-aerospace: light-dark(#be185d, #f472b6);
+  --era-endgame: light-dark(#047857, #34d399);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+}
+
+/* Main title: Anton display face with chiseled cracked-stone texture */
+.title-cracked-stone {
+  font-family: var(--font-display);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  color: var(--ink);
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .title-cracked-stone {
+    background-image:
+      var(--stone-cracks),
+      linear-gradient(180deg, var(--stone-top) 0%, var(--stone-mid) 56%, var(--stone-bot) 100%);
+    background-size:
+      96px 36px,
+      100% 100%;
+    background-repeat: repeat, no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 1px 0 var(--stone-bevel));
+  }
+}
+
+.strip-scroll {
+  scrollbar-width: none;
+}
+.strip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Research map surface: faint drafting grid + warm paper vignette + tactile grain */
+.research-map {
+  position: relative;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(
+      ellipse at center,
+      transparent 58%,
+      light-dark(rgb(138 118 86 / 0.14), rgb(0 0 0 / 0.35)) 100%
+    ),
+    linear-gradient(to right, var(--paper-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--paper-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--paper-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--paper-grid) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    144px 144px,
+    144px 144px,
+    24px 24px,
+    24px 24px;
+}
+
+.research-map::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--paper-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-controls-button-background-color: var(--paper-page);
+  --xy-controls-button-background-color-hover: var(--paper-raised);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--linework);
+  --xy-minimap-background-color: var(--paper-page);
+  --xy-minimap-mask-background-color: light-dark(rgb(30 27 22 / 0.08), rgb(0 0 0 / 0.42));
+  --xy-attribution-background-color: transparent;
+  background: transparent;
+}
+
+.react-flow__controls {
+  border: 1px solid var(--linework-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.14);
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  width: 32px;
+  height: 32px;
+}
+
+.react-flow__minimap {
+  width: 156px;
+  height: 108px;
+  border: 1px solid var(--linework-strong);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+}
+
+.react-flow__attribution {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  opacity: 0.7;
+}
+.react-flow__attribution a {
+  color: inherit;
+}
+
+.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Edges are decorative; skipping them keeps per-mousemove hit-testing cheap. */
+.react-flow__edge {
+  pointer-events: none;
+}
+
+.react-flow__node-tech:focus-visible {
+  outline: none;
+}
+.react-flow__node-tech:focus-visible .tech-node {
+  outline: 2.5px solid var(--selected);
+  outline-offset: 4px;
+}
+
+/* Era drafting zones */
+.era-zone {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  border: 1px dashed var(--linework-strong);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paper-page) 38%, transparent);
+}
+
+.era-zone-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.45rem;
+  border-right: 1px solid var(--linework);
+  border-bottom: 1px solid var(--linework);
+  border-bottom-right-radius: 3px;
+  background: color-mix(in srgb, var(--paper-page) 88%, transparent);
+  font-family: var(--font-subtitle);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+/* Illustrated vertical specimen cards pinned on the research map */
+.tech-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 172px;
+  height: 186px;
+  border-radius: 6px;
+  border: 1.75px solid var(--linework-strong);
+  background: var(--paper-page);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.tech-node:hover {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
+}
+
+.tech-locked {
+  border-style: dashed;
+  border-color: var(--linework-strong);
+  background: color-mix(in srgb, var(--paper-page) 84%, var(--paper));
+  color: var(--ink-muted);
+}
+
+.tech-locked .tech-art {
+  opacity: 0.78;
+}
+
+/* Ready to unlock: golden-amber frame + soft ivory wash — highest visual priority */
+.tech-available {
+  border-width: 2px;
+  border-color: var(--ready);
+  background: var(--ready-soft);
+  color: var(--ink);
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--ready) 45%, transparent),
+    0 6px 14px rgb(0 0 0 / 0.12);
+}
+
+/* Unlocked: solid forest-green border + crisp cream page + sage footer band */
+.tech-unlocked {
+  border-color: var(--unlocked);
+  background: var(--unlocked-soft);
+  color: var(--ink);
+}
+
+/* Missing prerequisite route callout when inspecting a locked invention */
+.tech-highlight {
+  border-color: var(--ready);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--ready) 38%, transparent);
+}
+
+/* Active roadmap destination card */
+.tech-goal {
+  border-width: 2.5px;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ready) 28%, transparent),
+    0 6px 18px rgb(0 0 0 / 0.16);
+}
+
+/* Selected state: bold drafting corner brackets hugging the card, independent of unlock state */
+.tech-selected {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.14);
+}
+
+.tech-brackets {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+}
+
+/* Zoomed-out tile: state colours stay, detail goes — big name, era bar, no shadows. */
+.tech-far {
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-left: 10px solid var(--era);
+  box-shadow: none;
+  transition: none;
+}
+.tech-far-name {
+  font-family: var(--font-subtitle);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tech-brackets span {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--selected);
+  border-style: solid;
+}
+.tech-brackets span:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+}
+.tech-brackets span:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+}
+.tech-brackets span:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+}
+.tech-brackets span:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-width: 0 3px 3px 0;
+}
+
+/* Open notebook page panel */
+.notebook-page {
+  background-color: var(--paper-page);
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    color-mix(in srgb, var(--linework) 28%, transparent) 100%
+  );
+  background-size: 100% 28px;
+}
+
+.notebook-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 0.14rem 0.45rem;
+  font-family: var(--font-accent);
+  font-size: 0.64rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Subtle milestone spark burst (respects reduced motion) */
+.milestone-sparks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.milestone-sparks span {
+  position: absolute;
+  top: -8px;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px;
+  animation: spark-fall 1.6s ease-out forwards;
+}
+@keyframes spark-fall {
+  to {
+    transform: translate(var(--drift), 420px) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(16 14 11 / 0.62);
+}
+
+/* New-era celebration: era-coloured frame, glow and oversized numeral. */
+.era-dialog {
+  border-color: var(--era);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--era) 30%, transparent),
+    0 24px 60px rgb(0 0 0 / 0.45);
+  animation: era-rise 520ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.era-dialog::backdrop {
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--era) 28%, rgb(10 9 7 / 0.7)),
+    rgb(10 9 7 / 0.88) 70%
+  );
+}
+.era-glow {
+  position: absolute;
+  inset: -30% -10% auto;
+  height: 70%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 60%,
+    color-mix(in srgb, var(--era) 34%, transparent),
+    transparent 70%
+  );
+}
+.era-numeral {
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 0.9;
+  color: var(--era);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+}
+.era-sparks span {
+  width: 7px;
+  height: 12px;
+  animation-duration: 2.4s;
+}
+@keyframes era-rise {
+  from {
+    transform: translateY(24px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+/* Ordinary unlock pop-up: slides up, holds, fades. Remounted per unlock via `key`. */
+.unlock-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2.5rem;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(88vw, 20rem);
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--unlocked);
+  border-left: 8px solid var(--era);
+  border-radius: 6px;
+  background: var(--paper-page);
+  color: var(--ink);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+  animation: unlock-toast 2.8s ease-out forwards;
+}
+@keyframes unlock-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.96);
+  }
+  10%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@keyframes unlock-toast-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-node,
+  .milestone-sparks {
+    transition: none;
+  }
+  .milestone-sparks {
+    display: none;
+  }
+  .era-dialog {
+    animation: none;
+  }
+  .unlock-toast {
+    animation-name: unlock-toast-fade;
+    transform: translateX(-50%);
+  }
+  .react-flow__edge.animated path {
+    animation: none !important;
+  }
+}
